@@ -1,8 +1,10 @@
 # 小龙娘 · Windows 桌宠
 
-当前 **v10.15.2 空闲联动修正版**。透明二维白龙娘，25 个公开动作，支持鼠标互动、窗边陪伴、自主小日常、专注计时、轻语气泡，以及配置指定聊天的本机会话状态联动。
+小龙娘是一只透明二维白龙娘桌宠，提供 25 个公开动作，支持鼠标互动、窗边陪伴、自主小日常、专注计时、轻语气泡和本机会话状态联动。
 
-**[下载 v10.15.2](https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/releases/tag/v10.15.2)** · [来源与致谢](CREDITS.md) · [第三方与权利说明](THIRD_PARTY_NOTICES.md)
+**[下载 v10.15.2 稳定版](https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/releases/tag/v10.15.2)** · **[联动修复预览版](https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/releases/tag/v10.15.2-linkage-preview.1)** · [来源与致谢](CREDITS.md) · [第三方与权利说明](THIRD_PARTY_NOTICES.md)
+
+联动修复预览版可跟随多个项目的主聊天，也可设置随 Microsoft Store 版 Codex 启动。预览版同时修复状态文件积累、会话日志截短或轮换、状态文件临时占用导致的联动中断。试用步骤见[联动修复预览版说明](docs/linkage-preview.md)。
 
 v10.15 已合并拿放书、书堆与色彩修正、光流和收势播放优化，以及“拿起一次 → 持续点按 → 放下”的平板动作。v10.15.1 进一步调整气泡文字、字号、留白和对比度，动作资源与联动逻辑沿用合并版。
 
@@ -40,15 +42,26 @@ v10.15.2 修复空闲时残留点平板：合并版不再读取全局旧 Hooks �
 输出 `outputs/小龙娘_v10.15.2_空闲联动修正版`。构建会编译同版本状态桥和与新程序 SHA-256 绑定的会话适配入口；从干净源码构建无需 Python、生成服务账号或旧媒体缓存。构建时生成的会话配置只用于本机，不能提交到 Git。
 
 ```powershell
-.\tools\Test-Current.ps1
-.\tools\Test-Unified.ps1 -SkipCore -Suites TabletLogic,RelayLogic,BridgeLease,TabletNative,Focus,SmallTalk
+.\tools\Test-Current.ps1 -OutputDirectory 'work\qa'
+.\tools\Test-Unified.ps1 -SkipCore -Suites TabletLogic,RelayLogic,BridgeLease,BridgeFiles,TabletNative -OutputDirectory 'work\qe'
+.\tools\Test-Unified.ps1 -SkipCore -Suites TailRecovery,LogRotation,PublishRetry -OutputDirectory 'work\qr'
 ```
 
-更多专项检查可通过 `-Suites` 选择。需要父版本对照的检查，还需提供 `-BookBaseline` 和 `-TabletBaseline` 对应的历史程序；不能用合并版替代父版来伪造比较结果。当前发布验证见 [publish-verification.json](docs/publish-verification.json)。
+项目目录较深时，使用上面的短自测输出路径，避免部分 .NET Framework 文件操作触发 Windows 路径长度限制。
+
+`BridgeFiles` 使用独立的合成状态文件，检查历史记录积累、大小限制和读取优先级。
+
+更多专项检查可通过 `-Suites` 选择。`Focus`、`SmallTalk` 等父版对照检查需要额外提供真实的历史程序，例如：
+
+```powershell
+.\tools\Test-Unified.ps1 -SkipCore -Suites Focus,SmallTalk -BookBaseline 'C:\历史版本\启动小龙娘.exe'
+```
+
+`Unified` 检查还需要 `-TabletBaseline` 对应的历史程序。脚本会在运行检查前验证所需父版是否存在；缺少父版时不会跳过后记为通过。不能用当前合并版替代父版来伪造比较结果。当前发布验证见 [publish-verification.json](docs/publish-verification.json)。
 
 ## 版本与已知边界
 
-- [v10.15 全量合并说明](docs/release-10.15.md)、[v10.15.2 气泡微调说明](docs/release-10.15.1.md)。父版验收和当前程序的验收分别标明。
+- [v10.15 全量合并说明](docs/release-10.15.md)、[v10.15.1 气泡微调说明](docs/release-10.15.1.md)。父版验收和当前程序的验收分别标明。
 - AI 视频的视线、指尖接触、衣纹与书本细线仍有变化；没有声称这些细节全部经过用户验收。
 - 原素材约 24 fps，60 Hz 重采样不代表原生 60 fps 或显示器稳定 60 fps。历史高负载停顿记录保留，检查通过不保证所有机器均无停顿。
 - 本次公开包不包含私人会话配置、个人设置、日志、原始三视图和生成原片。代码未选定开源许可证；角色及衍生媒体的授权状态见权利说明。

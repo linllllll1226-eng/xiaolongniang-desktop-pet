@@ -12,6 +12,26 @@ public sealed class PetStatus {
     public string status,source,updated_utc,expires_utc;
 }
 public static class PetBridge {
+    const int StateFileLimit=128;
+    sealed class NewestStateFileComparer:IComparer<FileInfo>{
+        public int Compare(FileInfo a,FileInfo b){
+            int order=b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc);
+            return order!=0?order:String.CompareOrdinal(a.Name,b.Name);
+        }
+    }
+    static readonly IComparer<FileInfo> NewestStateFiles=new NewestStateFileComparer();
+    static FileInfo[] RecentStateFiles(string folder){
+        var recent=new List<FileInfo>(StateFileLimit);
+        foreach(var file in new DirectoryInfo(folder).EnumerateFiles("session-*.json"))try{
+            if(file.Length>4096)continue;
+            int index=recent.BinarySearch(file,NewestStateFiles);
+            if(index>=0)continue;
+            index=~index;if(index>=StateFileLimit)continue;
+            recent.Insert(index,file);
+            if(recent.Count>StateFileLimit)recent.RemoveAt(StateFileLimit);
+        }catch{}
+        return recent.ToArray();
+    }
     // A single failed atomic-file read must not hand an active native phase
     // back to the less specific window observer. Retain only the previously
     // validated event state, within its original lease; never renew it here.
@@ -40,11 +60,12 @@ public static class PetBridge {
     public static PetStatus Read(string folder,DateTime utc,string source) {
         PetStatus best=null;DateTime bestTime=DateTime.MinValue;
         if(!Directory.Exists(folder))return null;
-        // Bounded scan; files contain state enums, never chat text or credentials.
-        string[] files;try{files=Directory.GetFiles(folder,"session-*.json");}catch{return null;}
-        for(int i=0;i<Math.Min(files.Length,128);i++)try{
-            if(new FileInfo(files[i]).Length>4096)continue;
-            var state=new JavaScriptSerializer().Deserialize<PetStatus>(File.ReadAllText(files[i],Encoding.UTF8));DateTime at,end;
+        // Parse at most the newest 128 size-eligible files. Old directory
+        // entries must not permanently hide a newly written session state.
+        FileInfo[] files;try{files=RecentStateFiles(folder);}catch{return null;}
+        for(int i=0;i<files.Length;i++)try{
+            if(new FileInfo(files[i].FullName).Length>4096)continue;
+            var state=new JavaScriptSerializer().Deserialize<PetStatus>(File.ReadAllText(files[i].FullName,Encoding.UTF8));DateTime at,end;
             if(state==null||state.version!=1||source!=null&&state.source!=source||Priority(state.status)<0||!DateTime.TryParse(state.updated_utc,null,System.Globalization.DateTimeStyles.RoundtripKind,out at)||!DateTime.TryParse(state.expires_utc,null,System.Globalization.DateTimeStyles.RoundtripKind,out end))continue;
             at=at.ToUniversalTime();end=end.ToUniversalTime();
             if(end<=utc||at>utc.AddSeconds(60)||end>at.AddHours(1))continue;

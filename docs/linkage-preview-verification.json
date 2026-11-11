@@ -1,0 +1,25 @@
+{
+  "release": "v10.15.2-linkage-preview.1",
+  "checked_on": "2026-11-11",
+  "desktop_sha256": "5c31503ce22e31080aa35013d5b33870e7c9ca802d181c78607bf95dacd06784",
+  "bridge_sha256": "e45c62bb27f7818600f720abe81a90b46f15fbb1c135867cbc4f572bae2f5762",
+  "relay_sha256": "f85238cfbf152d89da92206de74a6a6bc2161a62163d7a9134bf5aaef36332bc",
+  "suites": [
+    "BridgeFiles",
+    "BridgeLease",
+    "LogRotation",
+    "PublishRetry",
+    "RelayLogic",
+    "TabletLogic",
+    "TabletNative",
+    "TailRecovery"
+  ],
+  "relay_cases": {
+    "lifecycle": 44,
+    "TailRecovery": 14,
+    "LogRotation": 10,
+    "PublishRetry": 6
+  },
+  "live_check": "Restarted the installed exact desktop and relay; verified a visible new desktop window and a fresh all-main-sessions report.",
+  "scope": "Private configuration, application preferences and chat data are excluded. Windows logon, Codex cold launch and native command Hooks were not tested in this release check."
+}

@@ -25,7 +25,10 @@ foreach($petSuite in $petSuites){
  $petTimeout=if($petSuite -eq 'Switch'){180000}elseif($petSuite -eq 'Blink'){55000}else{45000}
  if(-not $petTest.WaitForExit($petTimeout)){Stop-Process -Id $petTest.Id -Force;throw "QA timeout: $petSuite"}
  $petResult=Get-Content -LiteralPath (Join-Path $petFolder $petReports[$petSuite]) -Raw -Encoding UTF8 | ConvertFrom-Json
- if($petTest.ExitCode -ne 0 -or -not $petResult.ok){throw ($petSuite+' failed: '+($petResult|ConvertTo-Json -Depth 4 -Compress))}
+ if($petTest.ExitCode -ne 0 -or -not $petResult.ok){
+  $petFailure=@{error=$petResult.error;failures=@($petResult.failures)}|ConvertTo-Json -Depth 3 -Compress
+  throw ($petSuite+' failed; report: '+(Join-Path $petFolder $petReports[$petSuite])+'; details: '+$petFailure)
+ }
  if($petResult.candidate_sha256 -ne (Get-FileHash -LiteralPath $petTarget).Hash.ToLowerInvariant()){throw 'QA candidate hash changed'}
  $petResults+=@{suite=$petSuite;ok=$true;report=$petReports[$petSuite]};Write-Output ("PASS $petSuite")
 }

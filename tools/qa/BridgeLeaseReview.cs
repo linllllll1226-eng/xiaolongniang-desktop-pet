@@ -9,9 +9,15 @@ public static class BridgeLeaseReview {
    var a=Assembly.LoadFrom(target);var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};w=(Window)Activator.CreateInstance(a.GetType("WhiteDragon.PetWindow"),new object[]{true});var b=Field(w,"behavior");var pref=Field(w,"preferences");smooth=Field(w,"smooth");
    foreach(string n in new[]{"Follow","AutoNap","LinkChatGPT","DailyRoutine","SmallTalkEnabled","FocusReading"}){var f=pref.GetType().GetField(n,F);if(f!=null)f.SetValue(pref,false);}Set(pref,"LinkCodex",true);Set(b,"AutoNap",false);Set(w,"bridgeFolder",folder);Set(w,"bridgeSnooze",0L);
    string path=Path.Combine(folder,"session-fixture.json");var json=new JavaScriptSerializer();DateTime utc=DateTime.UtcNow;
+   for(int i=0;i<160;i++){
+    string old=Path.Combine(folder,"session-"+i.ToString("0000")+"-history.json");
+    File.WriteAllText(old,json.Serialize(new{version=1,source="codex-events",status="executing",updated_utc=utc.AddDays(-2).ToString("o"),expires_utc=utc.AddDays(-2).AddMinutes(5).ToString("o")}));
+    File.SetLastWriteTimeUtc(old,utc.AddDays(-2).AddSeconds(i));
+   }
+   report["expired_history_files"]=160;
    Action<string> write=status=>File.WriteAllText(path,json.Serialize(new{version=1,source="codex-events",status=status,updated_utc=utc.ToString("o"),expires_utc=utc.AddSeconds(10).ToString("o")}));
    Action<long> read=now=>{Set(w,"bridgeNextRead",0L);Call(w,"UpdateBridge",now);};
-   write("executing");read(100L);Check((int)Prop(b,"Animation")==29,"Initial native execution did not pick up");cases++;
+   write("executing");read(100L);Check((int)Prop(b,"Animation")==29,"Initial native execution did not pick up with expired history present");cases++;
    var durations=(Dictionary<int,int>)Prop(smooth,"MediaDurations");long tick=101+durations[29];Call(b,"Tick",tick,null,false,false);read(tick);Check((int)Prop(b,"Animation")==28,"Pickup did not enter tapping");cases++;
    int id=(int)Prop(b,"PlaybackId");string saved=path+".saved";if(File.Exists(saved))File.Delete(saved);File.Move(path,saved);
    for(int i=0;i<8;i++){read(tick+i*500);Check((string)Field(w,"bridgeStatus")=="executing"&&(string)Field(w,"bridgeSource")=="codex-events"&&(int)Prop(b,"PlaybackId")==id,"Temporary unavailable state reset phase at poll "+i);cases++;}
