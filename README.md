@@ -68,7 +68,7 @@ v10.15.2 修复空闲时残留点平板：合并版不再读取全局旧 Hooks �
 .\tools\Test-Unified.ps1 -SkipCore -Suites Focus,SmallTalk -BookBaseline 'C:\历史版本\启动小龙娘.exe'
 ```
 
-`Unified` 检查还需要 `-TabletBaseline` 对应的历史程序。脚本会在运行检查前验证所需父版是否存在；缺少父版时不会跳过后记为通过。不能用当前合并版替代父版来伪造比较结果。当前发布验证见 [publish-verification.json](docs/publish-verification.json)。
+`Unified` 检查还需要 `-TabletBaseline` 对应的历史程序。脚本会在运行检查前验证所需父版是否存在；缺少父版时不会跳过后记为通过。不能用当前合并版替代父版来伪造比较结果。v10.15.2 的发布验证见 [publish-verification.json](docs/publish-verification.json)。
 
 ## 版本与已知边界
 
