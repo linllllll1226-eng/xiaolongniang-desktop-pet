@@ -5,15 +5,55 @@ public static class MenuLinkReview {
  static string Sha(Stream s){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(s)).Replace("-","").ToLowerInvariant();}
  static string Sha(string p){using(var s=File.OpenRead(p))return Sha(s);}
  static void Pump(){var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background,new Action(delegate{frame.Continue=false;}));Dispatcher.PushFrame(frame);}
- static void Capture(FrameworkElement element,string name){element.Measure(new Size(310,900));element.Arrange(new Rect(0,0,element.DesiredSize.Width,element.DesiredSize.Height));element.UpdateLayout();var bitmap=new RenderTargetBitmap((int)Math.Ceiling(element.ActualWidth),(int)Math.Ceiling(element.ActualHeight),96,96,PixelFormats.Pbgra32);bitmap.Render(element);using(var s=File.Create(Path.Combine(folder,name))){var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));encoder.Save(s);}report[name]=new int[]{bitmap.PixelWidth,bitmap.PixelHeight};}
+ static void Capture(FrameworkElement element,string name){element.Measure(new Size(310,900));element.Arrange(new Rect(0,0,element.DesiredSize.Width,element.DesiredSize.Height));element.UpdateLayout();SaveVisual(element,name);}
+ static void SaveVisual(FrameworkElement element,string name){var bitmap=new RenderTargetBitmap((int)Math.Ceiling(element.ActualWidth),(int)Math.Ceiling(element.ActualHeight),96,96,PixelFormats.Pbgra32);bitmap.Render(element);using(var s=File.Create(Path.Combine(folder,name))){var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));encoder.Save(s);}report[name]=new int[]{bitmap.PixelWidth,bitmap.PixelHeight};}
  static List<MenuItem> Items(ItemsControl p){var list=new List<MenuItem>();foreach(object item in p.Items){var m=item as MenuItem;if(m!=null){list.Add(m);list.AddRange(Items(m));}}return list;}
  static MenuItem Find(ContextMenu menu,string header){foreach(var m in Items(menu))if(Convert.ToString(m.Header)==header)return m;throw new Exception("Menu item missing: "+header);}
+ static void CheckCodexQuota(Window window,ContextMenu menu){
+  var snapshot=a.GetType("WhiteDragon.CodexQuotaSnapshot");if(snapshot==null)return;
+  var root=Find(menu,"Codex 额度");var shortText=(TextBlock)Field(window,"codexQuotaShort");var weeklyText=(TextBlock)Field(window,"codexQuotaWeekly");
+  Check(root.Items.Count==2&&shortText.Text.Contains("等待 Codex 用量记录")&&weeklyText.Text.Contains("等待 Codex 用量记录"),"Quota menu before the first local sample");
+  var now=new DateTimeOffset(2026,11,29,10,0,0,TimeSpan.Zero);var type=a.GetType("WhiteDragon.CodexQuotaWindow");
+  var shortWindow=Activator.CreateInstance(type,new object[]{now,now.AddHours(3).ToUnixTimeSeconds(),86.0});
+  var weekly=Activator.CreateInstance(type,new object[]{now,now.AddDays(3).ToUnixTimeSeconds(),8.0});
+  Set(window,"codexQuota",Activator.CreateInstance(snapshot,new object[]{shortWindow,weekly}));Call(window,"RefreshCodexQuotaMenu",now);
+  Check(shortText.Text.Contains("14%")&&shortText.Text.Contains((string)Prop(shortWindow,"ResetText"))&&weeklyText.Text.Contains("92%")&&weeklyText.Text.Contains((string)Prop(weekly,"ResetText")),"Quota menu shows both local reset times and remaining percentages");
+  root.ApplyTemplate();var popup=(System.Windows.Controls.Primitives.Popup)root.Template.FindName("PART_Popup",root);Capture((FrameworkElement)popup.Child,"codex-quota-menu-preview.png");
+  Call(window,"RefreshCodexQuotaMenu",now.AddHours(3));
+  Check(shortText.Text.Contains("等待 Codex 更新")&&!shortText.Text.Contains("14%")&&weeklyText.Text.Contains("92%"),"Only the expired quota waits for refreshed usage");
+  report["codex_quota_menu_checked"]=true;
+  if(window.GetType().GetField("codexQuotaBadge",F)==null)return;
+  var preferences=Field(window,"preferences");var layer=(Border)Field(Field(window,"codexQuotaBadge"),"Layer");
+  Call(window,"PrepareCodexQuotaStartup",now,1000L);Call(window,"UpdateCodexQuotaBadge",1000L,now);
+  string bubble=(string)Field(window,"codexQuotaBubbleText");
+  Check(layer.Visibility==Visibility.Visible&&bubble.Contains("14%")&&bubble.Contains("92%")&&bubble.Contains((string)Prop(shortWindow,"ResetText"))&&bubble.Contains((string)Prop(weekly,"ResetText")),"First startup bubble shows both windows and reset times");
+  for(long tick=1050;tick<=1200;tick+=50)Call(window,"UpdateCodexQuotaBadge",tick,now);
+  window.UpdateLayout();var surface=(Canvas)Field(window,"canvas");
+  Check(Canvas.GetLeft(layer)>=0&&Canvas.GetTop(layer)>=0&&Canvas.GetLeft(layer)+layer.ActualWidth<=surface.ActualWidth&&Canvas.GetTop(layer)+layer.ActualHeight<=surface.ActualHeight,"Startup bubble fits within the pet window");
+  SaveVisual(surface,"codex-quota-startup-bubble.png");
+  for(long tick=9100;tick<=9350;tick+=50)Call(window,"UpdateCodexQuotaBadge",tick,now);
+  Check(layer.Visibility==Visibility.Collapsed,"Startup bubble closes after its display interval");
+  var store=a.GetType("WhiteDragon.PreferenceStore");string fixture=Path.Combine(folder,"quota-preferences.json");
+  store.GetMethod("Save").Invoke(null,new object[]{fixture,preferences});
+  var restored=store.GetMethod("Load").Invoke(null,new object[]{fixture});
+  Check((string)Field(restored,"CodexQuotaStartupDay")=="2026-11-29","Bubble day survives saving and reopening");
+  Set(preferences,"CodexQuotaStartupDay",Field(restored,"CodexQuotaStartupDay"));
+  Call(window,"PrepareCodexQuotaStartup",now,10000L);Call(window,"UpdateCodexQuotaBadge",10000L,now);
+  Check(layer.Visibility==Visibility.Collapsed&&Field(window,"codexQuotaPendingDay")==null,"Another startup on the same date stays quiet");
+  var tomorrow=now.AddDays(1);Call(window,"UpdateCodexQuotaBadge",11000L,tomorrow);
+  Check(layer.Visibility==Visibility.Collapsed,"A running pet does not announce a new date");
+  Call(window,"PrepareCodexQuotaStartup",tomorrow,12000L);Call(window,"UpdateCodexQuotaBadge",12000L,tomorrow);
+  Check(layer.Visibility==Visibility.Visible&&(string)Field(preferences,"CodexQuotaStartupDay")=="2026-11-30"&&((string)Field(window,"codexQuotaBubbleText")).Contains("待刷新"),"The next first startup can announce current data or a pending refresh");
+  for(long tick=20100;tick<=20350;tick+=50)Call(window,"UpdateCodexQuotaBadge",tick,tomorrow);
+  report["codex_quota_startup_bubble_checked"]=true;
+ }
  static List<Button> Buttons(DependencyObject parent){var result=new List<Button>();for(int i=0;i<VisualTreeHelper.GetChildrenCount(parent);i++){var c=VisualTreeHelper.GetChild(parent,i);if(c is Button)result.Add((Button)c);result.AddRange(Buttons(c));}return result;}
  [STAThread]public static int Main(string[] args){folder=Path.GetFullPath(args[1]);Directory.CreateDirectory(folder);report["candidate_sha256"]=Sha(args[0]);Window window=null;object smooth=null;
   try{
    a=Assembly.LoadFrom(Path.GetFullPath(args[0]));var previous=args.Length>2?Assembly.LoadFile(Path.GetFullPath(args[2])):null;int resources=0;if(previous!=null)foreach(string name in previous.GetManifestResourceNames()){if(a.GetName().Version.Minor>=9&&(name=="WhiteDragon.Motion18"||name=="WhiteDragon.Motion19"||name=="WhiteDragon.Flow18"||name=="WhiteDragon.Flow19"))continue;if(name=="WhiteDragon.Motion28"||name=="WhiteDragon.Flow28")continue;if(name=="WhiteDragon.MotionSpec"||name=="WhiteDragon.FlowSpec"||name=="WhiteDragon.FallbackSpec"||name=="WhiteDragon.Posters")continue;using(var before=previous.GetManifestResourceStream(name))using(var after=a.GetManifestResourceStream(name)){Check(after!=null&&Sha(before)==Sha(after),"Embedded asset changed: "+name);resources++;}}report["identical_resource_hashes"]=resources;report["intentional_media_replacements"]=new string[]{"WhiteDragon.Motion28","WhiteDragon.Flow28"};
    var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};window=(Window)Activator.CreateInstance(a.GetType("WhiteDragon.PetWindow"),new object[]{true});window.Opacity=0;window.ShowActivated=false;window.Topmost=false;window.Show();Pump();var menu=(ContextMenu)Field(window,"menu");smooth=Field(window,"smooth");var prefs=Field(window,"preferences");var behavior=Field(window,"behavior");Set(prefs,"AutoNap",false);Set(behavior,"AutoNap",false);Call(window,"RefreshMenu");
    Capture(menu,"menu-preview.png");Check(menu.ActualWidth>=284&&menu.ActualWidth<330&&menu.ActualHeight<650,"Menu geometry");var link=Find(menu,"ChatGPT 与 Codex 联动");link.ApplyTemplate();var popup=(System.Windows.Controls.Primitives.Popup)link.Template.FindName("PART_Popup",link);Capture((FrameworkElement)popup.Child,"link-menu-preview.png");var more=Find(menu,"更多动作");Check(more.Items.Count==3,"Action categories");int count=0;foreach(MenuItem group in more.Items)count+=group.Items.Count;Check(count==(a.GetName().Version.Minor>=14?25:a.GetName().Version.Minor>=11?23:a.GetName().Version.Minor>=9?22:21),"All public actions including book exchange");report["public_actions"]=count;foreach(string name in new string[]{"坐下晃腿","抱尾巴打哈欠","戳脸躲开"})Check(Find(menu,name)!=null,"New menu action "+name);Check(a.GetManifestResourceNames().Length==(a.GetName().Version.Minor>=14?65:a.GetName().Version.Minor>=11?57:a.GetName().Version.Minor>=9?55:53),"Current embedded asset resources");
+   CheckCodexQuota(window,menu);
    var pointType=a.GetType("WhiteDragon.PetWindow+POINT");object pointer=Activator.CreateInstance(pointType);Set(pointer,"X",600);Set(pointer,"Y",400);long tick=10000;int tapCases=0;
    foreach(double width in new double[]{280,350,480}){Call(window,"ResizePet",width);Call(behavior,"Play",0,false,tick);Call(window,"BeginPointer",new Point(width*.5,width*195/640),1,pointer,tick);Call(behavior,"EndPress",tick+20);Call(behavior,"Tick",tick+100,null,false,false);Check((int)Prop(behavior,"Animation")==0,"Cheek tap must await double click");Call(behavior,"Tick",tick+20+(int)Field(behavior,"ClickDelay"),null,false,false);Check((int)Prop(behavior,"Animation")==24,"Native cheek hit routing at width "+width);tapCases++;tick+=1000;}
    Call(window,"ResizePet",350.0);Call(behavior,"Play",0,false,tick);Call(window,"BeginPointer",new Point(175,350*260.0/640),1,pointer,tick);Call(behavior,"EndPress",tick+20);Call(behavior,"Tick",tick+20+(int)Field(behavior,"ClickDelay"),null,false,false);Check((int)Prop(behavior,"Animation")==4,"Body tap must jump");tapCases++;tick+=1000;

@@ -204,6 +204,9 @@ public sealed partial class PetWindow:Window {
 #if SMALL_TALK
         InitializeSmallTalk();
 #endif
+#if CODEX_QUOTA
+        canvas.Children.Add(codexQuotaBadge.Layer);
+#endif
         smooth.Warm(0);BuildMenu();RenderFrame();
         SourceInitialized+=delegate {
             var handle=new WindowInteropHelper(this).Handle;
@@ -212,7 +215,15 @@ public sealed partial class PetWindow:Window {
             HwndSource.FromHwnd(handle).AddHook(WindowHook);
         };
         Loaded+=delegate {
-            if(!initialized){initialized=true;timer.Interval=TimeSpan.FromMilliseconds(1000.0/60);timer.Tick+=delegate{Tick();};timerHandlers++;CompositionTarget.Rendering+=Composition;if(!testing)CreateTray(true);}
+            if(!initialized){
+                initialized=true;timer.Interval=TimeSpan.FromMilliseconds(1000.0/60);timer.Tick+=delegate{Tick();};timerHandlers++;CompositionTarget.Rendering+=Composition;
+                if(!testing){
+                    CreateTray(true);
+#if CODEX_QUOTA
+                    StartCodexQuota();
+#endif
+                }
+            }
             ClampPosition();GetCursorPos(out lastPointer);lastPointerMotion=clock.ElapsedMilliseconds;timer.Start();
 #if STYLE_V10
             if(!testing){clientLink.Enabled=preferences.LinkChatGPT;clientLink.Start();}
@@ -225,6 +236,9 @@ public sealed partial class PetWindow:Window {
         LostMouseCapture+=delegate{if(behavior.Pressed){behavior.CancelPointer(clock.ElapsedMilliseconds);motion.Reset();ClampPosition();RenderFrame();}};
         Closed+=delegate {
             closed=true;timer.Stop();CompositionTarget.Rendering-=Composition;smooth.Dispose();Save();
+#if CODEX_QUOTA
+            codexQuotaTimer.Stop();
+#endif
 #if FOCUS_COMPANION
             DisposeFocus();
 #endif
@@ -291,6 +305,10 @@ public sealed partial class PetWindow:Window {
     void RenderFrame() {
         long start=Stopwatch.GetTimestamp();
         try{RenderFrameCore();}finally{
+#if CODEX_QUOTA
+            if(codexQuotaPendingDay!=null||clock.ElapsedMilliseconds<codexQuotaBubbleUntil||codexQuotaBadge.Layer.Opacity>0)
+                UpdateCodexQuotaBadge(clock.ElapsedMilliseconds,DateTimeOffset.Now);
+#endif
 #if SMALL_TALK
             UpdateSmallTalkBadge(clock.ElapsedMilliseconds);
 #endif

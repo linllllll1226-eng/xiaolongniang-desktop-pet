@@ -36,6 +36,9 @@ public sealed partial class PetWindow {
  }
  void UpdateSmallTalkBadge(long now){
   bool hard=SmallTalkBlocked||!smallTalk.Enabled;
+#if CODEX_QUOTA
+  hard=hard||codexQuotaBadge.Layer.Opacity>0;
+#endif
   bool visible=smallTalk.Active&&!hard;
   if(!visible&&smallTalkBadge.Layer.Opacity<=0){if(!ToolTipService.GetIsEnabled(image))ToolTipService.SetIsEnabled(image,true);return;}
   Rect area=CurrentWorkArea();smallTalkBadge.Place(bodyWidth,RigPadding,new Rect(area.Left-Left+4,area.Top-Top+4,Math.Max(1,area.Width-8),Math.Max(1,area.Height-8)));

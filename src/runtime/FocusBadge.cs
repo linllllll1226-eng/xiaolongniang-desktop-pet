@@ -5,10 +5,11 @@ using System.Windows.Media;
 namespace WhiteDragon {
 public sealed class FocusBadge {
  public readonly Border Layer;
- readonly TextBlock title,caption;readonly Border progress,track;readonly bool showProgress;long last=-1;double badgeWidth=184,badgeHeight=54;
+ readonly TextBlock title,caption;readonly Border progress,track;readonly bool showProgress;readonly int captionLines;long last=-1;double badgeWidth=184,badgeHeight=54;
  public FocusBadge():this(true){}
- public FocusBadge(bool showProgress){
-  this.showProgress=showProgress;
+ public FocusBadge(bool showProgress):this(showProgress,1){}
+ public FocusBadge(bool showProgress,int captionLines){
+  this.showProgress=showProgress;this.captionLines=captionLines;
   title=PetMenuTheme.Text("",12.5,"#61466F");title.FontWeight=FontWeights.Medium;title.Margin=new Thickness(0,0,0,2);caption=PetMenuTheme.Text("",11,"#846E91");
   title.FontFamily=caption.FontFamily=new FontFamily("Microsoft YaHei UI");
   progress=new Border{Height=2,HorizontalAlignment=HorizontalAlignment.Left,Background=PetMenuTheme.Color("#AF8DC5"),CornerRadius=new CornerRadius(1)};
@@ -20,7 +21,7 @@ public sealed class FocusBadge {
  }
  public void Place(double width,double padding,Rect available){
   bool compact=width<220;
-  badgeWidth=compact?160:184;badgeHeight=(compact?44:50)+(showProgress?4:0);Layer.Width=badgeWidth;Layer.Height=badgeHeight;
+  badgeWidth=(compact?160:184)+(captionLines>1?34:0);badgeHeight=(compact?44:50)+(showProgress?4:0)+(captionLines-1)*14;Layer.Width=badgeWidth;Layer.Height=badgeHeight;
   title.FontSize=compact?11:12.5;caption.FontSize=compact?10:11;track.Margin=new Thickness(0,compact?2:4,0,0);Layer.Padding=new Thickness(compact?9:11,5,compact?9:11,5);
   double totalWidth=width+2*padding,totalHeight=width*360/640+2*padding;
   double x=(totalWidth-badgeWidth)/2,y=Math.Max(2,padding+20*width/640-badgeHeight-6);

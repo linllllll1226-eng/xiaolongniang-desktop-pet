@@ -18,6 +18,12 @@ v10.15.2 修复空闲时残留点平板：合并版不再读取全局旧 Hooks �
 
 `打开预览.html` 可离线查看平板三段和气泡样式；它展示素材与界面，桌面切换与交互以实际程序为准。
 
+## Codex 额度
+
+从当前源码构建后，右键小龙娘 → **Codex 额度**，可以查看 5 小时额度和每周额度的剩余比例及重置时间。按 Windows 本地日期，每天首次启动时，角色上方会显示一次额度气泡，约 8 秒后收起。
+
+额度来自本机 Codex 会话日志中的用量字段。用量记录缺失或已到重置时间时，界面会显示等待更新。桌宠在本机设置中记住气泡显示日期。
+
 ## 连接本项目聊天
 
 普通桌宠可独立运行。需要联动时，在解压目录运行以下命令，填写你自己的项目目录；可省略 SessionPath 自动选择本项目最近活动的主聊天：
@@ -45,6 +51,7 @@ v10.15.2 修复空闲时残留点平板：合并版不再读取全局旧 Hooks �
 .\tools\Test-Current.ps1 -OutputDirectory 'work\qa'
 .\tools\Test-Unified.ps1 -SkipCore -Suites TabletLogic,RelayLogic,BridgeLease,BridgeFiles,TabletNative -OutputDirectory 'work\qe'
 .\tools\Test-Unified.ps1 -SkipCore -Suites TailRecovery,LogRotation,PublishRetry -OutputDirectory 'work\qr'
+.\tools\Test-Unified.ps1 -SkipCore -Suites QuotaLogic -OutputDirectory 'work\qq'
 ```
 
 项目目录较深时，使用上面的短自测输出路径，避免部分 .NET Framework 文件操作触发 Windows 路径长度限制。
