@@ -2,9 +2,9 @@
 
 小龙娘是一只透明二维白龙娘桌宠，提供 25 个公开动作，支持鼠标互动、窗边陪伴、自主小日常、专注计时、轻语气泡和本机会话状态联动。
 
-**[下载 v10.15.2 稳定版](https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/releases/tag/v10.15.2)** · **[联动修复预览版](https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/releases/tag/v10.15.2-linkage-preview.1)** · [来源与致谢](CREDITS.md) · [第三方与权利说明](THIRD_PARTY_NOTICES.md)
+**[下载 v10.15.3 Windows 版](https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/releases/tag/v10.15.3)** · [历史版本](https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/releases) · [来源与致谢](CREDITS.md) · [第三方与权利说明](THIRD_PARTY_NOTICES.md)
 
-联动修复预览版可跟随多个项目的主聊天，也可设置随 Microsoft Store 版 Codex 启动。预览版同时修复状态文件积累、会话日志截短或轮换、状态文件临时占用导致的联动中断。试用步骤见[联动修复预览版说明](docs/linkage-preview.md)。
+v10.15.3 增加每日首次启动的 Codex 额度气泡，并纳入多项目主聊天联动、随 Microsoft Store 版 Codex 启动，以及日志截短、轮换和状态文件临时占用的恢复处理。
 
 v10.15 已合并拿放书、书堆与色彩修正、光流和收势播放优化，以及“拿起一次 → 持续点按 → 放下”的平板动作。v10.15.1 进一步调整气泡文字、字号、留白和对比度，动作资源与联动逻辑沿用合并版。
 
@@ -12,7 +12,7 @@ v10.15.2 修复空闲时残留点平板：合并版不再读取全局旧 Hooks �
 
 ## 运行
 
-下载 `xiaolongniang-v10.15.2-windows-x64.zip`，解压后双击 `启动小龙娘.exe`。Windows x64，使用系统 .NET Framework 4.x / WPF。运行目录需要可写，以保存本机设置。
+下载 `xiaolongniang-v10.15.3-windows-x64.zip`，解压后双击 `启动小龙娘.exe`。需要 Windows x64 和 .NET Framework 4.8。运行目录需要可写，以保存本机设置。
 
 轻点脸颊躲开，单击身体跳跃，双击挥手，长按头部摸头；拖拽拎起，甩出后惯性滑行并扇翼缓降。连续点击可触发鼓脸护头与回弹。右键选择动作、窗边陪伴、轻语或专注计时。
 
@@ -20,7 +20,7 @@ v10.15.2 修复空闲时残留点平板：合并版不再读取全局旧 Hooks �
 
 ## Codex 额度
 
-从当前源码构建后，右键小龙娘 → **Codex 额度**，可以查看 5 小时额度和每周额度的剩余比例及重置时间。按 Windows 本地日期，每天首次启动时，角色上方会显示一次额度气泡，约 8 秒后收起。
+右键小龙娘 → **Codex 额度**，可以查看 5 小时额度和每周额度的剩余比例及重置时间。按 Windows 本地日期，每天首次启动时，角色上方会显示一次额度气泡，约 8 秒后收起。
 
 额度来自本机 Codex 会话日志中的用量字段。用量记录缺失或已到重置时间时，界面会显示等待更新。桌宠在本机设置中记住气泡显示日期。
 
@@ -34,6 +34,8 @@ v10.15.2 修复空闲时残留点平板：合并版不再读取全局旧 Hooks �
 
 然后双击 `会话联动/启动当前会话联动.exe`。配置只保存在本机；发布包不预选维护者的聊天。选择的会话文件必须位于当前用户的 `.codex/sessions`，且其元数据必须对应所选项目。默认跟随所选项目最近活动的主聊天，检查最近七天的会话；不聚合多个任务。使用 `-FixedSession` 可固定会话，切换项目需重新配置。
 
+配置时加上 `-AllMainSessions` 可以跟随多个项目的主聊天。配置完成后，运行 `.\tools\Install-CodexAutoStart.ps1 -RuntimeDirectory $PWD.Path` 可设置随 Codex 自动启动。
+
 启动时恢复末尾最多 8 MiB 的会话状态，之后读取新追加的生命周期和工具记录，输出枚举状态、时间及散列标识；不保存聊天正文、命令或工具结果，也不执行记录内容。命令期间持续点平板，查资料时阅读，回复结束提示一次；回复结束不代表任务成功。该本地记录格式可能随 Codex 更新而变化；此路径与原生命令 Hooks 分别记录，不能据此声称原生 Hooks 已接通。
 
 ## 源码构建
@@ -45,7 +47,9 @@ v10.15.2 修复空闲时残留点平板：合并版不再读取全局旧 Hooks �
 .\tools\build.ps1 -Unified -SkipNativeTest
 ```
 
-输出 `outputs/小龙娘_v10.15.2_空闲联动修正版`。构建会编译同版本状态桥和与新程序 SHA-256 绑定的会话适配入口；从干净源码构建无需 Python、生成服务账号或旧媒体缓存。构建时生成的会话配置只用于本机，不能提交到 Git。
+输出 `outputs/小龙娘_v10.15.3_额度气泡版`。构建会编译同版本状态桥和与新程序 SHA-256 绑定的会话适配入口；从干净源码构建无需 Python、生成服务账号或旧媒体缓存。构建时生成的会话配置只用于本机，不能提交到 Git。
+
+推送到 `main` 或向它提交 PR 时，[Windows CI](https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/actions/workflows/windows-ci.yml) 会自动编译，并检查额度、菜单、启动气泡和会话联动。
 
 ```powershell
 .\tools\Test-Current.ps1 -OutputDirectory 'work\qa'
@@ -64,7 +68,7 @@ v10.15.2 修复空闲时残留点平板：合并版不再读取全局旧 Hooks �
 .\tools\Test-Unified.ps1 -SkipCore -Suites Focus,SmallTalk -BookBaseline 'C:\历史版本\启动小龙娘.exe'
 ```
 
-`Unified` 检查还需要 `-TabletBaseline` 对应的历史程序。脚本会在运行检查前验证所需父版是否存在；缺少父版时不会跳过后记为通过。不能用当前合并版替代父版来伪造比较结果。当前发布验证见 [publish-verification.json](docs/publish-verification.json)。
+`Unified` 检查还需要 `-TabletBaseline` 对应的历史程序。脚本会在运行检查前验证所需父版是否存在；缺少父版时不会跳过后记为通过。不能用当前合并版替代父版来伪造比较结果。v10.15.2 的发布验证见 [publish-verification.json](docs/publish-verification.json)。
 
 ## 版本与已知边界
 

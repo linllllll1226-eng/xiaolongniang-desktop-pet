@@ -1,0 +1,58 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Import verified release media
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $asset = 'xiaolongniang-v10.15.2-linkage-preview.1-windows-x64.zip'
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          $media = Join-Path $env:RUNNER_TEMP 'xiaolongniang-release'
+          $url = 'https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/releases/download/v10.15.2-linkage-preview.1/' + $asset
+          Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRetryCount 3 -RetryIntervalSec 3
+          $expected = '5caed57c3052f86b9a5d0696d0f990bef00835f51c38559fff8b9c3119023ced'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Release media archive failed SHA-256 verification.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $media
+          ./tools/Import-ReleaseAssets.ps1 -Executable (Join-Path $media '启动小龙娘.exe')
+
+      - name: Build the Windows application
+        shell: pwsh
+        run: ./tools/build.ps1 -Unified -SkipNativeTest -OutputDirectory 'outputs/ci'
+
+      - name: Test quota and session linkage
+        shell: pwsh
+        run: |
+          ./tools/Test-Unified.ps1 -Target 'outputs/ci/启动小龙娘.exe' -SkipCore `
+            -Suites QuotaLogic,TabletLogic,RelayLogic,BridgeLease,BridgeFiles,TailRecovery,LogRotation,PublishRetry `
+            -OutputDirectory 'work/logic'
+
+      - name: Test the desktop menu and startup bubble
+        shell: pwsh
+        run: |
+          ./tools/Test-Current.ps1 -Target 'outputs/ci/启动小龙娘.exe' -Suite Menu -OutputDirectory 'work/menu'
+          $report = Get-Content -LiteralPath 'work/menu/Menu/menu-link-review.json' -Raw | ConvertFrom-Json
+          if (-not $report.codex_quota_startup_bubble_checked) { throw 'Startup bubble check did not run.' }

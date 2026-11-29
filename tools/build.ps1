@@ -15,7 +15,7 @@ $ErrorActionPreference='Stop'
 if($Unified -or -not($WindowPerch -or $DailyRoutine -or $FocusCompanion -or $SmallTalk -or $ClickBounce)){$ClickBounce=$true}
 if($ClickBounce){
     $Unified=$true
-    if(-not $PSBoundParameters.ContainsKey('OutputDirectory')){$OutputDirectory='outputs\小龙娘_v10.15.2_空闲联动修正版';$PSBoundParameters['OutputDirectory']=$OutputDirectory}
+    if(-not $PSBoundParameters.ContainsKey('OutputDirectory')){$OutputDirectory='outputs\小龙娘_v10.15.3_额度气泡版';$PSBoundParameters['OutputDirectory']=$OutputDirectory}
     if(-not $PSBoundParameters.ContainsKey('AcceptanceDirectory')){$AcceptanceDirectory='work\idle-link-fix-20261030\core';$PSBoundParameters['AcceptanceDirectory']=$AcceptanceDirectory}
     if(-not $PSBoundParameters.ContainsKey('AssetDirectory')){$AssetDirectory='work\release-assets-v1015';$PSBoundParameters['AssetDirectory']=$AssetDirectory}
 }
@@ -38,7 +38,7 @@ New-Item -ItemType Directory -Force -Path $petOut | Out-Null
 $petIcon=Join-Path $petAssets 'WhiteDragon.ico'
 if(-not(Test-Path -LiteralPath $petIcon)){$petIcon=Join-Path $petProject 'assets\WhiteDragon.ico'}
 if(-not(Test-Path -LiteralPath $petIcon)){throw 'Missing icon. Import release assets with tools/Import-ReleaseAssets.ps1 first.'}
-$petArgs=@('/nologo','/target:winexe','/platform:x64','/optimize+',
+$petArgs=@('/nologo','/codepage:65001','/target:winexe','/platform:x64','/optimize+',
     "/out:$petOut\启动小龙娘.exe", "/win32icon:$petIcon",
     "/reference:$petFramework\WPF\PresentationFramework.dll", "/reference:$petFramework\WPF\PresentationCore.dll",
     "/reference:$petFramework\WPF\WindowsBase.dll", "/reference:$petFramework\System.Xaml.dll",
@@ -79,7 +79,7 @@ $petArgs+=Join-Path $petSources 'MotionColorGrade.cs'
 $petArgs+=Join-Path $petSources 'BookStackConsistency.cs'
 & "$petFramework\csc.exe" @petArgs
 if($LASTEXITCODE -ne 0){throw 'Desktop compilation failed'}
-& "$petFramework\csc.exe" /nologo /target:exe /platform:x64 /optimize+ "/out:$petOut\白龙娘状态桥.exe" "/reference:$petFramework\System.Web.Extensions.dll" "$petSources\PetBridgeV7.cs" "$petSources\PetBridgeCommandV7.cs"
+& "$petFramework\csc.exe" /nologo /codepage:65001 /target:exe /platform:x64 /optimize+ "/out:$petOut\白龙娘状态桥.exe" "/reference:$petFramework\System.Web.Extensions.dll" "$petSources\PetBridgeV7.cs" "$petSources\PetBridgeCommandV7.cs"
 if($LASTEXITCODE -ne 0){throw 'Bridge compilation failed'}
 if($Unified){
     $petLink=Join-Path $petOut '会话联动';New-Item -ItemType Directory -Force -Path $petLink|Out-Null
@@ -87,7 +87,7 @@ if($Unified){
     $petHash=(Get-FileHash -LiteralPath (Join-Path $petOut '启动小龙娘.exe')).Hash.ToLowerInvariant()
     $petRelayText=[IO.File]::ReadAllText((Join-Path $petSources 'SessionEventRelay.cs'),[Text.Encoding]::UTF8).Replace('__WHITE_DRAGON_MAIN_SHA256__',$petHash)
     $petRelaySource=Join-Path $petGenerated 'SessionEventRelay.bound.cs';[IO.File]::WriteAllText($petRelaySource,$petRelayText,[Text.UTF8Encoding]::new($true))
-    & "$petFramework\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/out:$petLink\启动当前会话联动.exe" "/win32icon:$petIcon" "/reference:$petFramework\System.Web.Extensions.dll" "/reference:$petFramework\System.Windows.Forms.dll" $petRelaySource
+    & "$petFramework\csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ "/out:$petLink\启动当前会话联动.exe" "/win32icon:$petIcon" "/reference:$petFramework\System.Web.Extensions.dll" "/reference:$petFramework\System.Windows.Forms.dll" $petRelaySource
     if($LASTEXITCODE -ne 0){throw 'Current-chat adapter compilation failed'}
     if(-not $ChatSessionPath -and $env:CODEX_THREAD_ID){$petSessionRoot=Join-Path ([Environment]::GetFolderPath('UserProfile')) '.codex\sessions';$petSession=Get-ChildItem -LiteralPath $petSessionRoot -Recurse -File -Filter ('*-'+$env:CODEX_THREAD_ID+'.jsonl')|Select-Object -First 1;if($petSession){$ChatSessionPath=$petSession.FullName}}
     @{project_path=$petProject;session_path=$ChatSessionPath;follow_project=$true;scope='Follow the latest main chat in this project; no chat text, commands or tool output retained'}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $petLink '会话联动配置.json') -Encoding UTF8
