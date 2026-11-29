@@ -44,6 +44,9 @@ public sealed partial class PetWindow {
 #if SMALL_TALK
   BuildSmallTalkMenu();
 #endif
+#if CODEX_QUOTA
+  BuildCodexQuotaMenu();
+#endif
   menu.Items.Add(new Separator());
   var links=MenuEntry("ChatGPT 与 Codex 联动","\uE71B",null);
   codexConnection=PetMenuTheme.Text("Codex · 等待任务事件",11,"#9A85A9");links.Items.Add(Card(new Border{Child=codexConnection,Padding=new Thickness(12,8,12,4)}));

@@ -10,6 +10,9 @@ public sealed class PetPreferences {
     public double Size=288,Left=double.NaN,Top=double.NaN;
     public bool Follow=true,Topmost=true,AutoNap=true,LinkCodex=false;
     public bool LinkChatGPT=false;
+#if CODEX_QUOTA
+    public string CodexQuotaStartupDay;
+#endif
 #if SMALL_TALK
     public bool SmallTalkEnabled=true;
 #endif

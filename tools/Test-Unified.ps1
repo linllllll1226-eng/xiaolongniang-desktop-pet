@@ -4,7 +4,7 @@
  [switch]$SkipCore,
  [string]$BookBaseline='outputs\小龙娘_v10.14.6_播放收尾版\启动小龙娘.exe',
  [string]$TabletBaseline='outputs\小龙娘_平板三段候选_20261029\启动小龙娘.exe',
- [string[]]$Suites=@('Unified','TabletLogic','RelayLogic','BridgeLease','BridgeFiles','TabletNative','Colour','Scene','BookSwitch','Pose','Click','Sampling','Equality','Visual','ReaderLive','Cadence','WindowPerch','DailyRoutine','Focus','SmallTalk')
+ [string[]]$Suites=@('Unified','TabletLogic','RelayLogic','BridgeLease','BridgeFiles','QuotaLogic','TabletNative','Colour','Scene','BookSwitch','Pose','Click','Sampling','Equality','Visual','ReaderLive','Cadence','WindowPerch','DailyRoutine','Focus','SmallTalk')
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
@@ -20,6 +20,8 @@ $names=@{Unified='UnifiedFeatureReview';TabletLogic='TabletPhaseReview';RelayLog
 $reports=@{Unified='unified-feature-review.json';TabletLogic='phase-review.json';RelayLogic='logic-review.json';BridgeLease='bridge-lease-review.json';TabletNative='native-tablet-phases.json';Colour='colour-review.json';Scene='book-scene-review.json';BookSwitch='book-switch-review.json';Pose='pose-exit-review.json';Click='click-bounce-review.json';Sampling='sampling-review.json';Equality='equality.json';Visual='gesture-visual.json';ReaderLive='reader-live-review.json';Cadence='cadence-review.json';WindowPerch='window-perch-review.json';DailyRoutine='daily-routine-review.json';Focus='focus-companion-review.json';SmallTalk='small-talk-review.json'}
 $names['BridgeFiles']='BridgeFileReview'
 $reports['BridgeFiles']='bridge-file-review.json'
+$names['QuotaLogic']='CodexQuotaReview'
+$reports['QuotaLogic']='codex-quota-review.json'
 $names['TailRecovery']='TailRecoveryReview'
 $reports['TailRecovery']='tail-recovery-review.json'
 $names['LogRotation']='RotationReview'
@@ -57,6 +59,7 @@ foreach($suite in $Suites){
  $compile=@('/nologo','/target:winexe','/platform:x64','/optimize+',"/out:$exe","/reference:$framework\WPF\PresentationFramework.dll","/reference:$framework\WPF\PresentationCore.dll","/reference:$framework\WPF\WindowsBase.dll","/reference:$framework\System.Xaml.dll","/reference:$framework\System.Web.Extensions.dll","/reference:$framework\System.Windows.Forms.dll",(Join-Path $PSScriptRoot ('qa\'+$name+'.cs')))
  if($suite -eq 'TabletLogic'){$compile+='/define:STYLE_V10,WINDOW_PERCH,DAILY_ROUTINE,FOCUS_COMPANION,SMALL_TALK,CLICK_BOUNCE,TABLET_PHASES';$compile+=Join-Path $root 'src\runtime\PetBehaviorV8_4.cs';$compile+=Join-Path $root 'src\runtime\TabletPhases.cs'}
  if($suite -eq 'RelayLogic'){$compile+='/main:EventRelayTests';$compile+=Join-Path $root 'src\runtime\SessionEventRelay.cs'}
+ if($suite -eq 'QuotaLogic'){$compile+=Join-Path $root 'src\runtime\CodexQuota.cs'}
  & "$framework\csc.exe" @compile
  if($LASTEXITCODE -ne 0){throw ('Review compilation failed: '+$suite)}
  $argsList=@($targetPath,$folder)
@@ -64,6 +67,7 @@ foreach($suite in $Suites){
   Unified {$argsList+=@($book,$tablet)}
   TabletLogic {$argsList=@($reportPath)}
   RelayLogic {$argsList=@($folder)}
+  QuotaLogic {$argsList=@($folder)}
   Sampling {$argsList=@($targetPath,$book,$reportPath)}
   Equality {$argsList=@($book,$targetPath,$reportPath)}
   Click {$argsList+=@($book,'0','validate')}
@@ -82,7 +86,7 @@ foreach($suite in $Suites){
  if($p.ExitCode -ne 0 -or -not $r.ok){$r|Select-Object error,native_error,failures,failed_phase|ConvertTo-Json -Depth 3|Write-Output;throw ('Review failed: '+$suite)}
  if($suite -in $relayBinarySuites){
   if($r.target_sha256 -ne $relayHash){throw ('Session adapter evidence hash mismatch: '+$suite)}
- }elseif($suite -notin @('TabletLogic','RelayLogic') -and $r.candidate_sha256 -ne $hash){throw ('Candidate evidence hash mismatch: '+$suite)}
+ }elseif($suite -notin @('TabletLogic','RelayLogic','QuotaLogic') -and $r.candidate_sha256 -ne $hash){throw ('Candidate evidence hash mismatch: '+$suite)}
  $results=@($results|Where-Object {$_.suite -ne $suite})+@(@{suite=$suite;ok=$true;report=$reportPath});Write-Output ('PASS '+$suite)
  @{ok=$true;candidate_sha256=$hash;suites=$results;scope='Sequential regression; exact binary checks except source-bound pure logic cases';utc=[DateTime]::UtcNow.ToString('o')}|ConvertTo-Json -Depth 6|Set-Content -LiteralPath (Join-Path $out 'summary.json') -Encoding UTF8
 }

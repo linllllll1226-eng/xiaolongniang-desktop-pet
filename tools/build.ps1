@@ -47,6 +47,7 @@ $petMediaSpec=Get-Content -LiteralPath (Join-Path $petAssets 'motion-spec.json')
 if($petMediaSpec.revision -like '10.*'){$petArgs+='/define:STYLE_V10'}
 if($ClickBounce){$petArgs+='/define:CLICK_BOUNCE';$petArgs+=Join-Path $petSources 'ClickBounce.cs'}
 if($Unified){$petArgs+='/define:TABLET_PHASES';$petArgs+=Join-Path $petSources 'TabletPhases.cs';$petArgs+=Join-Path $petSources 'TabletPhaseIntegration.cs'}
+if($Unified){$petArgs+='/define:CODEX_QUOTA';$petArgs+=Join-Path $petSources 'CodexQuota.cs';$petArgs+=Join-Path $petSources 'CodexQuotaIntegration.cs'}
 if($SmallTalk){$petArgs+='/define:SMALL_TALK';$petArgs+=Join-Path $petSources 'SmallTalk.cs';$petArgs+=Join-Path $petSources 'SmallTalkIntegration.cs'}
 if($FocusCompanion){$petArgs+='/define:FOCUS_COMPANION';$petArgs+=Join-Path $petSources 'FocusSession.cs';$petArgs+=Join-Path $petSources 'FocusBadge.cs';$petArgs+=Join-Path $petSources 'FocusCompanionIntegration.cs'}
 if($DailyRoutine){$petArgs+='/define:DAILY_ROUTINE';$petArgs+=Join-Path $petSources 'DailyRoutine.cs';$petArgs+=Join-Path $petSources 'DailyRoutineIntegration.cs'}
