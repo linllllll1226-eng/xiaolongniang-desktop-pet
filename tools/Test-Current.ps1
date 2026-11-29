@@ -1,5 +1,5 @@
 ﻿param(
- [string]$Target='outputs\小龙娘_v10.15.2_空闲联动修正版\启动小龙娘.exe',
+ [string]$Target='outputs\小龙娘_v10.15.3_额度气泡版\启动小龙娘.exe',
  [string]$OutputDirectory='work\idle-link-fix-20261030\core',
  [ValidateSet('All','Switch','Menu','Indicator','Transition','Blink','Flight','Library','Moving')][string]$Suite='All',
  [string]$Baseline='outputs\小龙娘_v10.14.6_播放收尾版\启动小龙娘.exe'
@@ -17,7 +17,7 @@ $petResults=@();$petSuites=if($Suite -eq 'All'){@('Moving','Library','Switch','M
 foreach($petSuite in $petSuites){
  $petFolder=Join-Path $petOutput $petSuite;New-Item -ItemType Directory -Force -Path $petFolder|Out-Null
  $petHost=Join-Path $petFolder ($petNames[$petSuite]+'.exe')
- $petCompile=@('/nologo','/target:winexe','/platform:x64','/optimize+',"/out:$petHost","/reference:$petFramework\WPF\PresentationFramework.dll","/reference:$petFramework\WPF\PresentationCore.dll","/reference:$petFramework\WPF\WindowsBase.dll","/reference:$petFramework\System.Xaml.dll","/reference:$petFramework\System.Web.Extensions.dll",(Join-Path $PSScriptRoot ('qa\'+$petNames[$petSuite]+'.cs')))
+ $petCompile=@('/nologo','/codepage:65001','/target:winexe','/platform:x64','/optimize+',"/out:$petHost","/reference:$petFramework\WPF\PresentationFramework.dll","/reference:$petFramework\WPF\PresentationCore.dll","/reference:$petFramework\WPF\WindowsBase.dll","/reference:$petFramework\System.Xaml.dll","/reference:$petFramework\System.Web.Extensions.dll",(Join-Path $PSScriptRoot ('qa\'+$petNames[$petSuite]+'.cs')))
  & "$petFramework\csc.exe" @petCompile;if($LASTEXITCODE -ne 0){throw "QA host compilation failed: $petSuite"}
  $petArgs=if($petSuite -eq 'Switch'){@(('"'+$petFolder+'"'),('"'+$petTarget+'"'),'native','256','250','120')}else{@(('"'+$petTarget+'"'),('"'+$petFolder+'"'))}
  if($petSuite -eq 'Menu'){$petBaseline=Join-Path $petProject $Baseline;if(Test-Path -LiteralPath $petBaseline){$petArgs+=('"'+$petBaseline+'"')}}

@@ -1,5 +1,5 @@
 ﻿param(
- [string]$Target='outputs\小龙娘_v10.15.2_空闲联动修正版\启动小龙娘.exe',
+ [string]$Target='outputs\小龙娘_v10.15.3_额度气泡版\启动小龙娘.exe',
  [string]$OutputDirectory='work\idle-link-fix-20261030\extended',
  [switch]$SkipCore,
  [string]$BookBaseline='outputs\小龙娘_v10.14.6_播放收尾版\启动小龙娘.exe',
@@ -56,7 +56,7 @@ foreach($suite in $Suites){
  if(-not $names.ContainsKey($suite)){throw ('Unknown suite: '+$suite)}
  $folder=Join-Path $out $suite;New-Item -ItemType Directory -Force -Path $folder|Out-Null
  $name=$names[$suite];$exe=Join-Path $folder ($name+'.exe');$reportPath=Join-Path $folder $reports[$suite]
- $compile=@('/nologo','/target:winexe','/platform:x64','/optimize+',"/out:$exe","/reference:$framework\WPF\PresentationFramework.dll","/reference:$framework\WPF\PresentationCore.dll","/reference:$framework\WPF\WindowsBase.dll","/reference:$framework\System.Xaml.dll","/reference:$framework\System.Web.Extensions.dll","/reference:$framework\System.Windows.Forms.dll",(Join-Path $PSScriptRoot ('qa\'+$name+'.cs')))
+ $compile=@('/nologo','/codepage:65001','/target:winexe','/platform:x64','/optimize+',"/out:$exe","/reference:$framework\WPF\PresentationFramework.dll","/reference:$framework\WPF\PresentationCore.dll","/reference:$framework\WPF\WindowsBase.dll","/reference:$framework\System.Xaml.dll","/reference:$framework\System.Web.Extensions.dll","/reference:$framework\System.Windows.Forms.dll",(Join-Path $PSScriptRoot ('qa\'+$name+'.cs')))
  if($suite -eq 'TabletLogic'){$compile+='/define:STYLE_V10,WINDOW_PERCH,DAILY_ROUTINE,FOCUS_COMPANION,SMALL_TALK,CLICK_BOUNCE,TABLET_PHASES';$compile+=Join-Path $root 'src\runtime\PetBehaviorV8_4.cs';$compile+=Join-Path $root 'src\runtime\TabletPhases.cs'}
  if($suite -eq 'RelayLogic'){$compile+='/main:EventRelayTests';$compile+=Join-Path $root 'src\runtime\SessionEventRelay.cs'}
  if($suite -eq 'QuotaLogic'){$compile+=Join-Path $root 'src\runtime\CodexQuota.cs'}

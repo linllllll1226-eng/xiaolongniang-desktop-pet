@@ -18,7 +18,7 @@ $petSource = Join-Path $PSScriptRoot 'CodexAutoStart.cs'
 $petExecutable = Join-Path $petInstall '小龙娘随Codex启动.exe'
 $petStaging = Join-Path ([IO.Path]::GetTempPath()) ('WhiteDragonAutoStart-' + [guid]::NewGuid().ToString('N') + '.exe')
 try {
-    & $petCompiler /nologo /target:winexe /platform:x64 /optimize+ /reference:System.Web.Extensions.dll (('/out:' + $petStaging)) $petSource
+    & $petCompiler /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /reference:System.Web.Extensions.dll (('/out:' + $petStaging)) $petSource
     if ($LASTEXITCODE -ne 0) { throw 'Auto-start launcher compilation failed' }
     New-Item -ItemType Directory -Force -Path $petInstall | Out-Null
     foreach ($petProcess in @(Get-Process -Name '小龙娘随Codex启动' -ErrorAction SilentlyContinue)) {

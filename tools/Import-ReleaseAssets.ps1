@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop';$petProject=Split-Path -Parent $PSScriptRoot
 $petInput=[IO.Path]::GetFullPath($Executable);if(-not(Test-Path -LiteralPath $petInput -PathType Leaf)){throw 'Release executable is missing'}
 $petOutput=[IO.Path]::GetFullPath((Join-Path $petProject $OutputDirectory));if(-not $petOutput.StartsWith($petProject+[IO.Path]::DirectorySeparatorChar)){throw 'Imported assets must stay inside project'}
 $petCompiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319';$petToolFolder=Join-Path $petProject 'work\asset-import-tool';New-Item -ItemType Directory -Force -Path $petToolFolder|Out-Null;$petTool=Join-Path $petToolFolder 'ReleaseAssets.exe'
-& "$petCompiler\csc.exe" /nologo /target:exe /optimize+ "/out:$petTool" "/reference:$petCompiler\System.Core.dll" "/reference:$petCompiler\System.Web.Extensions.dll" (Join-Path $PSScriptRoot 'qa\ReleaseAssets.cs');if($LASTEXITCODE -ne 0){throw 'Resource reader compilation failed'}
+& "$petCompiler\csc.exe" /nologo /codepage:65001 /target:exe /optimize+ "/out:$petTool" "/reference:$petCompiler\System.Core.dll" "/reference:$petCompiler\System.Web.Extensions.dll" (Join-Path $PSScriptRoot 'qa\ReleaseAssets.cs');if($LASTEXITCODE -ne 0){throw 'Resource reader compilation failed'}
 & $petTool extract $petInput $petOutput;if($LASTEXITCODE -ne 0){throw 'Release resource import failed'}
 $petIcon=Join-Path $petOutput 'WhiteDragon.ico'
 if(-not(Test-Path -LiteralPath $petIcon)){

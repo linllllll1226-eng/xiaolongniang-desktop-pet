@@ -53,7 +53,7 @@ public sealed partial class PetWindow {
   codexLinkItem=MenuToggle("Codex 任务状态","\uE756",preferences.LinkCodex,delegate(bool v){preferences.LinkCodex=v;bridgeNextRead=0;bridgeSnooze=0;Save();RefreshMenu();});links.Items.Add(codexLinkItem);
   chatgptConnection=PetMenuTheme.Text("ChatGPT · 等待客户端状态",11,"#9A85A9");links.Items.Add(Card(new Border{Child=chatgptConnection,Padding=new Thickness(12,8,12,4)}));
   chatgptLinkItem=MenuToggle("ChatGPT 客户端状态","\uE8F2",preferences.LinkChatGPT,delegate(bool v){preferences.LinkChatGPT=v;clientLink.Enabled=v;bridgeNextRead=0;bridgeSnooze=0;Save();RefreshMenu();});links.Items.Add(chatgptLinkItem);
-  links.Items.Add(new Separator());links.Items.Add(MenuEntry("打开 ChatGPT / Codex","\uE8A7",delegate{ClientLink.OpenApp();}));links.Items.Add(MenuEntry("联动说明与状态检查","\uE946",delegate{Process.Start(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"联动说明.html"));}));links.SubmenuOpened+=delegate{RefreshMenu();};menu.Items.Add(links);
+  links.Items.Add(new Separator());links.Items.Add(MenuEntry("打开 ChatGPT / Codex","\uE8A7",delegate{ClientLink.OpenApp();}));links.Items.Add(MenuEntry("联动说明与状态检查","\uE946",OpenLinkHelp));links.SubmenuOpened+=delegate{RefreshMenu();};menu.Items.Add(links);
   var display=MenuEntry("显示与习惯","\uE713",null);
   topItem=MenuToggle("始终在其他窗口上方","\uE718",preferences.Topmost,delegate(bool v){preferences.Topmost=v;Topmost=v;Save();});display.Items.Add(topItem);
   napItem=MenuToggle("安静三分钟后打盹","\uE708",preferences.AutoNap,delegate(bool v){preferences.AutoNap=v;behavior.AutoNap=v;behavior.Touch(clock.ElapsedMilliseconds);Save();});display.Items.Add(napItem);
@@ -62,7 +62,7 @@ public sealed partial class PetWindow {
   menu.Items.Add(new Separator());menu.Items.Add(MenuEntry("暂时隐藏 · 托盘找回","\uE921",delegate{SetHidden(true);}));var exit=MenuEntry("退出小龙娘","\uE7E8",Close);exit.Foreground=PetMenuTheme.Color("#A17386");menu.Items.Add(exit);
   var footer=PetMenuTheme.Text(
 #if CLICK_BOUNCE
-  "WHITE DRAGON    ·    v10.15",
+  "WHITE DRAGON    ·    v10.15.3",
 #elif SMALL_TALK
   "WHITE DRAGON    ·    v10.13",
 #elif FOCUS_COMPANION
@@ -97,6 +97,12 @@ public sealed partial class PetWindow {
   chatgptConnection.Text="ChatGPT · "+(!preferences.LinkChatGPT?"未开启":clientLink.Description);
  }
  static string SourceName(string source){return source=="codex-events"?"Codex 会话事件":source=="codex"?"Codex 回调":source=="chatgpt-client"?"客户端联动":"助手";}
+ static void OpenLinkHelp(){
+  string local=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"联动说明.html");
+  string target=System.IO.File.Exists(local)?local:"https://github.com/linllllll1226-eng/xiaolongniang-desktop-pet/blob/main/README.md";
+  try { Process.Start(new ProcessStartInfo(target){UseShellExecute=true}); }
+  catch(System.ComponentModel.Win32Exception) { MessageBox.Show("请打开小龙娘 GitHub 仓库的 README 查看联动说明。","小龙娘"); }
+ }
  static string StateName(string state){switch(state){case "working":return "正在工作";case "executing":return "正在执行命令";case "thinking":return "正在思考";case "review":return "正在检查";case "needs_input":return "等你回答";case "ready":return "回复已结束";case "error":return "遇到问题";default:return "安静陪伴";}}
 #endif
 }
